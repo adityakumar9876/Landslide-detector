@@ -1,0 +1,89 @@
+const express = require('express');
+const http = require('http');
+const WebSocket = require('ws');
+const path = require('path');
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+
+// Serve static files
+app.use(express.static(path.join(__dirname, 'public')));
+
+// WebSocket connection for real-time data
+wss.on('connection', (ws) => {
+    console.log('Client connected');
+    
+    // Send sensor data updates every 2 seconds
+    const interval = setInterval(() => {
+        const sensorData = {
+            seismic: (Math.random() * 5).toFixed(1),
+            pressure: Math.round(1010 + Math.random() * 20),
+            moisture: Math.round(Math.random() * 100),
+            slope: Math.round(15 + Math.random() * 30),
+            displacement: (Math.random() * 5).toFixed(1),
+            wind: Math.round(5 + Math.random() * 30),
+            timestamp: new Date().toISOString()
+        };
+        
+        ws.send(JSON.stringify({
+            type: 'sensor_update',
+            data: sensorData
+        }));
+    }, 2000);
+    
+    // Handle incoming messages
+    ws.on('message', (message) => {
+        console.log('Received:', message);
+        
+        // Process different message types
+        try {
+            const data = JSON.parse(message);
+            
+            if (data.type === 'alert_acknowledge') {
+                // Handle alert acknowledgement
+                console.log('Alert acknowledged:', data.alertId);
+            }
+        } catch (error) {
+            console.error('Error parsing message:', error);
+        }
+    });
+    
+    // Handle connection close
+    ws.on('close', () => {
+        console.log('Client disconnected');
+        clearInterval(interval);
+    });
+});
+
+// API endpoint to get historical data
+app.get('/api/historical-data', (req, res) => {
+    // In a real application, this would fetch from a database
+    const historicalData = {
+        seismic: Array.from({length: 24}, () => (Math.random() * 5).toFixed(1)),
+        movement: Array.from({length: 24}, () => (Math.random() * 4).toFixed(1)),
+        precipitation: Array.from({length: 24}, () => Math.round(Math.random() * 100)),
+        temperature: Array.from({length: 24}, () => Math.round(15 + Math.random() * 20))
+    };
+    
+    res.json(historicalData);
+});
+
+// API endpoint to get sensor locations
+app.get('/api/sensor-locations', (req, res) => {
+    const sensorLocations = [
+        { lat: 37.7749, lng: -122.4194, status: 'active', type: 'seismic' },
+        { lat: 37.7849, lng: -122.4294, status: 'active', type: 'pressure' },
+        { lat: 37.7649, lng: -122.4094, status: 'warning', type: 'seismic' },
+        { lat: 37.7549, lng: -122.4394, status: 'active', type: 'moisture' },
+        { lat: 37.7949, lng: -122.4494, status: 'inactive', type: 'displacement' }
+    ];
+    
+    res.json(sensorLocations);
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});

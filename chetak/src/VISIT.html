@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Risk Analysis - Chetak</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: url('https://wallpapers.com/images/hd/majestic-avalanche-9uldn4muj4bb6zet.jpg') no-repeat center center fixed;
+            background-size: cover;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: -1;
+        }
+
+        header {
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #4fc3f7;
+            text-shadow: 0 0 10px rgba(79, 195, 247, 0.5);
+            display: flex;
+            align-items: center;
+        }
+
+        .logo span {
+            color: #ff9800;
+        }
+
+        .logo i {
+            margin-right: 10px;
+            font-size: 1.8rem;
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+        }
+
+        nav ul li {
+            margin-left: 25px;
+        }
+
+        nav ul li a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s;
+            position: relative;
+            padding: 5px 0;
+            font-size: 1.1rem;
+        }
+
+        nav ul li a:hover {
+            color: #4fc3f7;
+        }
+
+        nav ul li a.active {
+            color: #ff9800;
+        }
+
+        nav ul li a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #ff9800;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 30px 5%;
+            gap: 30px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            height: fit-content;
+        }
+
+        .sidebar h2 {
+            color: #ff9800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar h2 i {
+            margin-right: 10px;
+        }
+
+        .risk-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .risk-info h3 {
+            margin-bottom: 10px;
+            color: #4fc3f7;
+        }
+
+        .risk-meter {
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 30%;
+            background: linear-gradient(90deg, #4caf50, #ff9800, #f44336);
+            border-radius: 15px;
+        }
+
+        .meter-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+
+        .factors-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .factors-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+        }
+
+        .factors-list li i {
+            margin-right: 10px;
+            color: #4fc3f7;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+        }
+
+        .page-title i {
+            margin-right: 15px;
+            color: #ff9800;
+        }
+
+        .chat-container {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 500px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            padding: 12px 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            max-width: 80%;
+            animation: fadeIn 0.3s;
+        }
+
+        .bot-message {
+            background: rgba(79, 195, 247, 0.2);
+            align-self: flex-start;
+            border-bottom-left-radius: 0;
+        }
+
+        .user-message {
+            background: rgba(255, 152, 0, 0.2);
+            align-self: flex-end;
+            margin-left: auto;
+            border-bottom-right-radius: 0;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 15px;
+            border-radius: 50px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .chat-input button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: #4fc3f7;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+
+        .chat-input button:hover {
+            background: #ff9800;
+            transform: scale(1.05);
+        }
+
+        .suggested-questions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .suggested-question {
+            padding: 8px 15px;
+            background: rgba(255, 152, 0, 0.2);
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .suggested-question:hover {
+            background: rgba(255, 152, 0, 0.3);
+        }
+
+        footer {
+            padding: 20px 5%;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive design */
+        @media (max-width: 992px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            nav ul {
+                margin-top: 20px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            nav ul li {
+                margin: 10px;
+            }
+            
+            .page-title {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    
+    <header>
+        <div class="logo">
+            <i class="fas fa-mountain"></i>
+            CHETAK<span>.</span>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="#">ML Model Analysis</a></li>
+                <li><a href="#" class="active">Live Location Risk Assessment</a></li>
+                <li><a href="#">Risk Analysis Through Pic</a></li>
+                <li><a href="#">Visiting Location Risk Analysis</a></li>
+                <li><a href="#">Contact Us</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h2><i class="fas fa-info-circle"></i> Risk Assessment</h2>
+            
+            <div class="risk-info">
+                <h3>Current Risk Level</h3>
+                <div class="risk-meter">
+                    <div class="meter-fill" id="meterFill"></div>
+                </div>
+                <div class="meter-labels">
+                    <span>Low</span>
+                    <span>Moderate</span>
+                    <span>High</span>
+                    <span>Extreme</span>
+                </div>
+                <p id="riskLevel">Calculating...</p>
+            </div>
+            
+            <h2><i class="fas fa-map-marker-alt"></i> Your Location</h2>
+            <div class="risk-info">
+                <p id="locationInfo">Getting location...</p>
+                <button id="getLocationBtn" style="margin-top: 15px; padding: 10px 15px; width: 100%; background: #4fc3f7; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                    <i class="fas fa-location-arrow"></i> Get Current Location
+                </button>
+            </div>
+            
+            <h2><i class="fas fa-exclamation-triangle"></i> Risk Factors</h2>
+            <ul class="factors-list">
+                <li><i class="fas fa-temperature-high"></i> Temperature: <span id="temp">--</span></li>
+                <li><i class="fas fa-cloud-rain"></i> Precipitation: <span id="precip">--</span></li>
+                <li><i class="fas fa-wind"></i> Wind Speed: <span id="wind">--</span></li>
+                <li><i class="fas fa-ruler-combined"></i> Slope Angle: <span id="slope">--</span></li>
+                <li><i class="fas fa-layer-group"></i> Snow Depth: <span id="snow">--</span></li>
+            </ul>
+        </div>
+        
+        <div class="main-content">
+            <h1 class="page-title"><i class="fas fa-comments"></i> Live Risk Analysis</h1>
+            
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot-message">
+                        Hello! I'm Chetak's risk assessment assistant. I can help you analyze avalanche and landslide risks for your location. How can I assist you today?
+                    </div>
+                    <div class="message bot-message">
+                        You can ask me questions like:
+                        <ul style="margin-top: 10px; margin-left: 20px;">
+                            <li>What's the current risk level in my area?</li>
+                            <li>Are there any avalanche warnings?</li>
+                            <li>What safety precautions should I take?</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="suggested-questions">
+                    <div class="suggested-question" onclick="sendSuggestedQuestion('What is the current risk level?')">What is the current risk level?</div>
+                    <div class="suggested-question" onclick="sendSuggestedQuestion('Are there any avalanche warnings?')">Are there any avalanche warnings?</div>
+                    <div class="suggested-question" onclick="sendSuggestedQuestion('What safety precautions should I take?')">What safety precautions should I take?</div>
+                </div>
+                
+                <div class="chat-input">
+                    <input type="text" id="userInput" placeholder="Type your question here..." onkeypress="handleKeyPress(event)">
+                    <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>&copy; 2023 CHETAK - Avalanche & Landslide Detection System. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // DOM elements
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const meterFill = document.getElementById('meterFill');
+        const riskLevel = document.getElementById('riskLevel');
+        const locationInfo = document.getElementById('locationInfo');
+        const getLocationBtn = document.getElementById('getLocationBtn');
+        
+        // Risk factors elements
+        const tempElement = document.getElementById('temp');
+        const precipElement = document.getElementById('precip');
+        const windElement = document.getElementById('wind');
+        const slopeElement = document.getElementById('slope');
+        const snowElement = document.getElementById('snow');
+        
+        // Risk level (simulated)
+        let currentRiskLevel = 30; // 0-100 scale
+        
+        // Initialize the page
+        function init() {
+            updateRiskMeter();
+            simulateRiskData();
+            
+            // Add event listener for location button
+            getLocationBtn.addEventListener('click', getLocation);
+        }
+        
+        // Update risk meter visualization
+        function updateRiskMeter() {
+            meterFill.style.width = `${currentRiskLevel}%`;
+            
+            if (currentRiskLevel < 25) {
+                riskLevel.textContent = "Low Risk";
+                riskLevel.style.color = "#4caf50";
+            } else if (currentRiskLevel < 50) {
+                riskLevel.textContent = "Moderate Risk";
+                riskLevel.style.color = "#ff9800";
+            } else if (currentRiskLevel < 75) {
+                riskLevel.textContent = "High Risk";
+                riskLevel.style.color = "#f44336";
+            } else {
+                riskLevel.textContent = "Extreme Risk";
+                riskLevel.style.color = "#d32f2f";
+            }
+        }
+        
+        // Simulate risk data updates
+        function simulateRiskData() {
+            // Simulate changing data
+            tempElement.textContent = Math.round(15 + Math.random() * 10) + "°C";
+            precipElement.textContent = Math.round(Math.random() * 100) + " mm";
+            windElement.textContent = Math.round(5 + Math.random() * 30) + " km/h";
+            slopeElement.textContent = Math.round(20 + Math.random() * 40) + "°";
+            snowElement.textContent = Math.round(Math.random() * 200) + " cm";
+            
+            // Update risk level occasionally
+            if (Math.random() > 0.7) {
+                currentRiskLevel = Math.min(100, Math.max(0, currentRiskLevel + (Math.random() * 20 - 10)));
+                updateRiskMeter();
+                
+                // Add notification if risk increased significantly
+                if (currentRiskLevel > 50) {
+                    addBotMessage("Warning: Risk level has increased. Please take necessary precautions.");
+                }
+            }
+        }
+        
+        // Get user's location
+        function getLocation() {
+            if (navigator.geolocation) {
+                locationInfo.textContent = "Getting location...";
+                navigator.geolocation.getCurrentPosition(
+                    showPosition,
+                    showError,
+                    { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+                );
+            } else {
+                locationInfo.textContent = "Geolocation is not supported by this browser.";
+            }
+        }
+        
+        // Show position
+        function showPosition(position) {
+            const lat = position.coords.latitude.toFixed(6);
+            const lng = position.coords.longitude.toFixed(6);
+            locationInfo.textContent = `Lat: ${lat}, Lng: ${lng}`;
+            
+            // Simulate getting location-specific risk data
+            addBotMessage(`Location received. Analyzing risk data for coordinates ${lat}, ${lng}...`);
+            
+            // Simulate delay for data fetching
+            setTimeout(() => {
+                addBotMessage("Risk assessment complete. Current conditions analyzed.");
+                
+                // Update with more realistic data based on "location"
+                currentRiskLevel = 30 + Math.random() * 40;
+                updateRiskMeter();
+                
+                // Update factors with more realistic values
+                tempElement.textContent = Math.round(-5 + Math.random() * 15) + "°C";
+                precipElement.textContent = Math.round(Math.random() * 50) + " mm";
+                windElement.textContent = Math.round(10 + Math.random() * 40) + " km/h";
+                slopeElement.textContent = Math.round(25 + Math.random() * 35) + "°";
+                snowElement.textContent = Math.round(50 + Math.random() * 150) + " cm";
+            }, 2000);
+        }
+        
+        // Show error if location access fails
+        function showError(error) {
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    locationInfo.textContent = "User denied the request for Geolocation.";
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    locationInfo.textContent = "Location information is unavailable.";
+                    break;
+                case error.TIMEOUT:
+                    locationInfo.textContent = "The request to get user location timed out.";
+                    break;
+                case error.UNKNOWN_ERROR:
+                    locationInfo.textContent = "An unknown error occurred.";
+                    break;
+            }
+        }
+        
+        // Handle key press in input field
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+        
+        // Send a message
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (message) {
+                addUserMessage(message);
+                userInput.value = '';
+                
+                // Simulate bot response after a short delay
+                setTimeout(() => {
+                    generateBotResponse(message);
+                }, 1000);
+            }
+        }
+        
+        // Send a suggested question
+        function sendSuggestedQuestion(question) {
+            userInput.value = question;
+            sendMessage();
+        }
+        
+        // Add user message to chat
+        function addUserMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', 'user-message');
+            messageElement.textContent = message;
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // Add bot message to chat
+        function addBotMessage(message) {
+            const messageElement = document.createElement('div');
+            messageElement.classList.add('message', 'bot-message');
+            messageElement.textContent = message;
+            chatMessages.appendChild(messageElement);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // Generate a bot response (simulated)
+        function generateBotResponse(userMessage) {
+            userMessage = userMessage.toLowerCase();
+            
+            if (userMessage.includes('risk level') || userMessage.includes('risk')) {
+                addBotMessage(`The current risk level is ${currentRiskLevel.toFixed(0)}/100 (${riskLevel.textContent}).`);
+                
+                if (currentRiskLevel > 50) {
+                    addBotMessage("I recommend avoiding avalanche terrain and staying on marked trails.");
+                } else {
+                    addBotMessage("Conditions are relatively safe, but always remain cautious in mountain environments.");
+                }
+            } 
+            else if (userMessage.includes('warning') || userMessage.includes('alert')) {
+                if (currentRiskLevel > 60) {
+                    addBotMessage("There is an avalanche warning in effect for your area. Avoid steep slopes and consider postponing your trip.");
+                } else {
+                    addBotMessage("No active warnings at this time. Always check local conditions before heading out.");
+                }
+            }
+            else if (userMessage.includes('precaution') || userMessage.includes('safety') || userMessage.includes('advice')) {
+                addBotMessage("Safety recommendations:");
+                addBotMessage("1. Always check the forecast before heading out");
+                addBotMessage("2. Carry avalanche safety gear (beacon, probe, shovel)");
+                addBotMessage("3. Travel with experienced partners");
+                addBotMessage("4. Avoid terrain traps and convex slopes");
+                addBotMessage("5. Consider taking an avalanche safety course");
+            }
+            else if (userMessage.includes('temperature')) {
+                addBotMessage(`The current temperature is ${tempElement.textContent}.`);
+            }
+            else if (userMessage.includes('snow') || userMessage.includes('depth')) {
+                addBotMessage(`The current snow depth is ${snowElement.textContent}.`);
+            }
+            else if (userMessage.includes('wind')) {
+                addBotMessage(`The current wind speed is ${windElement.textContent}.`);
+            }
+            else {
+                addBotMessage("I can help you with avalanche and landslide risk assessment. Ask me about current conditions, warnings, or safety advice.");
+            }
+        }
+        
+        // Initialize when page loads
+        window.onload = init;
+        
+        // Simulate periodic data updates
+        setInterval(simulateRiskData, 10000);
+    </script>
+</body>
+</html>
